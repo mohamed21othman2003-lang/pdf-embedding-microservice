@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  pdf-embedding-service:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
+      - LOG_LEVEL=INFO
+    volumes:
+      - ./models:/app/models  # Cache models locally
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Optional: Add a reverse proxy
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf
+    depends_on:
+      - pdf-embedding-service
+    restart: unless-stopped
